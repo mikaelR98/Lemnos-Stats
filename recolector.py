@@ -46,7 +46,7 @@ def main():
         num(f[3]), num(f[4]), num(f[5]), num(f[6])]
         for f in descargar("towns")), key=lambda c: c[0])
 
-        islas = sorted([num(v) for v in f[:5]] for f in descargar("islands"))
+    islas = sorted([num(v) for v in f[:5]] for f in descargar("islands"))
 
     nombres = {c[0]: c[2] for c in ciudades}
     conquistas = sorted((dict(
