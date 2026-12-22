@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lemnos Stats</title>
+<style>
+:root{color-scheme:light dark;--fondo:#eef3f4;--caja:#fff;--tinta:#17303a;--mar:#0f5e73;--linea:#c9d8dc;--oro:#a86f12}
+@media(prefers-color-scheme:dark){:root{--fondo:#0e1e26;--caja:#152a34;--tinta:#e2edf0;--mar:#72c3d8;--linea:#2b4854;--oro:#e0ad52}}
+body{margin:0 auto;max-width:68rem;padding:1rem;background:var(--fondo);color:var(--tinta);font:15px/1.5 system-ui,sans-serif}
+h1,h2{font-family:Georgia,serif;margin:.4em 0}
+h1{border-bottom:4px double var(--oro);padding-bottom:.2em}
+a{color:var(--mar)}
+nav{display:flex;gap:1.2rem;margin:.8rem 0;flex-wrap:wrap}
+input,button{font:inherit;color:inherit;background:var(--caja);border:1px solid var(--linea);border-radius:4px;padding:.4rem .7rem}
+button{cursor:pointer}
+.tabla{overflow-x:auto;background:var(--caja);margin-top:.6rem}
+table{border-collapse:collapse;width:100%}
+th,td{padding:.4rem .6rem;border-bottom:1px solid var(--linea);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{cursor:pointer}
+th.t,td.t{text-align:left}
+</style>
+</head>
+<body>
+<h1>Lemnos Stats</h1>
+<nav><a href="#jugadores">Jugadores</a><a href="#alianzas">Alianzas</a><a href="#conquistas">Conquistas</a></nav>
+<div id="fecha"></div>
+<main id="vista">Cargando datos…</main>
+<script>
+const usuario = location.hostname.split('.')[0];
+const repo = location.pathname.split('/')[1];
+const enGitHub = location.hostname.endsWith('github.io');
+const base = enGitHub ? `https://raw.githubusercontent.com/${usuario}/${repo}/main/datos/` : 'datos/';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const n = v => v.toLocaleString('es-ES');
+const cuando = t => new Date(t * 1000).toLocaleString('es-ES');
+let J, A, C, K, mj, ma;
+
+const jug = id => !id ? 'Ciudad fantasma' : mj.has(id) ? `<a href="#j${id}">${esc(mj.get(id).nombre)}</a>` : 'Jugador eliminado';
+const ali = id => !id ? 'Sin alianza' : ma.has(id) ? `<a href="#a${id}">${esc(ma.get(id).nombre)}</a>` : 'Alianza disuelta';
+const copiar = codigo => `<button data-c="${esc(codigo)}">Copiar BBCode</button>`;
+
+// columnas: [título, valor para ordenar, html, es texto]
+function tabla(donde, cols, filas, orden = null, asc = false) {
+  let max = 100;
+  const pintar = () => {
+    const f = [...filas];
+    if (orden !== null) f.sort((a, b) => {
+      const x = cols[orden][1](a), y = cols[orden][1](b);
+      const r = typeof x === 'string' ? x.localeCompare(y) : x - y;
+      return asc ? r : -r;
+    });
+    donde.innerHTML = `<div class="tabla"><table><tr>${cols.map((c, i) => `<th data-i="${i}" class="${c[3] ? 't' : ''}">${c[0]}${i === orden ? (asc ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr>${f.slice(0, max).map(x => `<tr>${cols.map(c => `<td class="${c[3] ? 't' : ''}">${c[2] ? c[2](x) : n(c[1](x))}</td>`).join('')}</tr>`).join('')}</table></div>` +
+      (f.length > max ? '<p><button class="mas">Ver más</button></p>' : '') + (f.length ? '' : '<p>No hay resultados.</p>');
+    donde.querySelectorAll('th').forEach(th => th.onclick = () => {
+      const i = +th.dataset.i; asc = i === orden ? !asc : false; orden = i; pintar();
+    });
+    const mas = donde.querySelector('.mas');
+    if (mas) mas.onclick = () => { max += 100; pintar(); };
+  };
+  pintar();
+}
+
+const colsJ = [
+  ['Jugador', j => j.nombre, j => jug(j.id), 1],
+  ['Alianza', j => ma.get(j.alianza)?.nombre || '', j => ali(j.alianza), 1],
+  ['Puntos', j => j.puntos], ['Ciudades', j => j.ciudades],
+  ['Ataque', j => j.atq], ['Defensa', j => j.def], ['Combate total', j => j.total]];
+const colsA = [
+  ['Alianza', a => a.nombre, a => ali(a.id), 1],
+  ['Puntos', a => a.puntos], ['Miembros', a => a.miembros], ['Ciudades', a => a.ciudades]];
+const colsK = [
+  ['Fecha', c => c.fecha, c => cuando(c.fecha), 1],
+  ['Ciudad', c => c.ciudad, c => esc(c.ciudad), 1],
+  ['Conquistador', c => mj.get(c.nuevo)?.nombre || '', c => jug(c.nuevo), 1],
+  ['Conquistado', c => mj.get(c.anterior)?.nombre || '', c => jug(c.anterior), 1],
+  ['Puntos', c => c.puntos],
+  ['BBCode', c => c.ciudad_id, c => copiar(c.bbcode)]];
+
+function lista(titulo, cols, datos, texto, orden) {
+  $('#vista').innerHTML = `<h2>${titulo}</h2><input type="search" placeholder="Buscar" aria-label="Buscar"><div></div>`;
+  const caja = $('#vista div');
+  const filtrar = q => tabla(caja, cols, datos.filter(x => texto(x).toLowerCase().includes(q.toLowerCase())), orden);
+  $('#vista input').oninput = e => filtrar(e.target.value);
+  filtrar('');
+}
+
+function mostrar() {
+  const h = location.hash.slice(1), id = +h.slice(1);
+  const v = $('#vista');
+  const nombre = i => mj.get(i)?.nombre || '';
+  if (/^j\d+$/.test(h) && mj.has(id)) {
+    const j = mj.get(id);
+    const cambios = K.filter(k => k.jugador === id).reverse();
+    v.innerHTML = `<h2>${esc(j.nombre)}</h2><p>${ali(j.alianza)} ${copiar(`[player]${j.nombre}[/player]`)}</p>
+      <p>Puntos: <b>${n(j.puntos)}</b> (puesto ${n(j.ranking)})<br>Ciudades: <b>${n(j.ciudades)}</b><br>
+      Combate: <b>${n(j.atq)}</b> de ataque, <b>${n(j.def)}</b> de defensa, <b>${n(j.total)}</b> en total</p>
+      <h2>Cambios de alianza</h2>${cambios.map(k => `<p>${cuando(k.fecha)}: de ${ali(k.de)} a ${ali(k.a)}</p>`).join('') || '<p>Ninguno desde que empezó la recogida.</p>'}
+      <h2>Conquistas recientes</h2><div></div>`;
+    tabla(v.querySelector('div'), colsK, C.filter(c => c.nuevo === id || c.anterior === id));
+  } else if (/^a\d+$/.test(h) && ma.has(id)) {
+    const a = ma.get(id);
+    v.innerHTML = `<h2>${esc(a.nombre)}</h2><p><b>${n(a.puntos)}</b> puntos, <b>${a.miembros}</b> miembros, puesto ${a.ranking}</p><div></div>`;
+    tabla(v.querySelector('div'), colsJ, J.filter(j => j.alianza === id), 2);
+  } else if (h === 'alianzas') {
+    lista('Alianzas', colsA, A, a => a.nombre, 1);
+  } else if (h === 'conquistas') {
+    lista('Conquistas recientes', colsK, C, c => `${c.ciudad} ${nombre(c.nuevo)} ${nombre(c.anterior)}`, 0);
+  } else {
+    lista('Jugadores', colsJ, J, j => j.nombre, 2);
+  }
+  scrollTo(0, 0);
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-c]');
+  if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.c); b.textContent = 'Copiado'; }
+  catch { b.textContent = b.dataset.c; }
+});
+
+async function iniciar() {
+  try {
+    [J, A, C, K] = await Promise.all(['jugadores', 'alianzas', 'conquistas', 'cambios_alianza'].map(async f => {
+      const r = await fetch(base + f + '.json', {cache: 'no-cache'});
+      if (!r.ok) throw new Error(f);
+      return r.json();
+    }));
+  } catch {
+    $('#vista').textContent = 'No se han podido cargar los datos. Comprueba que el repositorio es público y que existe la carpeta datos.';
+    return;
+  }
+  mj = new Map(J.map(j => [j.id, j]));
+  ma = new Map(A.map(a => [a.id, a]));
+  onhashchange = mostrar;
+  mostrar();
+  if (enGitHub) fetch(`https://api.github.com/repos/${usuario}/${repo}/commits?path=datos&per_page=1`)
+    .then(r => r.json())
+    .then(c => $('#fecha').textContent = 'Datos actualizados: ' + new Date(c[0].commit.committer.date).toLocaleString('es-ES'))
+    .catch(() => {});
+}
+iniciar();
+</script>
+</body>
+</html>
