@@ -419,7 +419,7 @@
 {"ciudad_id": 4448, "ciudad": "L55-05", "fecha": 1797636332, "nuevo": 2309294, "anterior": 2782960, "alianza_nueva": 367, "alianza_anterior": 0, "puntos": 1428, "bbcode": "[town]4448[/town]"},
 {"ciudad_id": 610, "ciudad": "018.", "fecha": 1797635907, "nuevo": 3237970, "anterior": 3236885, "alianza_nueva": 7, "alianza_anterior": 90, "puntos": 10883, "bbcode": "[town]610[/town]"},
 {"ciudad_id": 5613, "ciudad": "L55-04", "fecha": 1797633665, "nuevo": 2309294, "anterior": 849027939, "alianza_nueva": 367, "alianza_anterior": 302, "puntos": 1428, "bbcode": "[town]5613[/town]"},
-{"ciudad_id": 5779, "ciudad": "002-UnaLoa", "fecha": 1797633218, "nuevo": 848944745, "anterior": 0, "alianza_nueva": 17, "alianza_anterior": 0, "puntos": 1561, "bbcode": "[town]5779[/town]"},
+{"ciudad_id": 5779, "ciudad": "02-UnaLoa", "fecha": 1797633218, "nuevo": 848944745, "anterior": 0, "alianza_nueva": 17, "alianza_anterior": 0, "puntos": 1561, "bbcode": "[town]5779[/town]"},
 {"ciudad_id": 5979, "ciudad": "034.", "fecha": 1797633156, "nuevo": 2957282, "anterior": 849056840, "alianza_nueva": 7, "alianza_anterior": 17, "puntos": 7391, "bbcode": "[town]5979[/town]"},
 {"ciudad_id": 4153, "ciudad": "Ciudad Madurito 17", "fecha": 1797631418, "nuevo": 849055200, "anterior": 2025790, "alianza_nueva": 17, "alianza_anterior": 353, "puntos": 2356, "bbcode": "[town]4153[/town]"},
 {"ciudad_id": 4600, "ciudad": "037", "fecha": 1797630769, "nuevo": 1062212, "anterior": 849040191, "alianza_nueva": 90, "alianza_anterior": 17, "puntos": 2984, "bbcode": "[town]4600[/town]"},
